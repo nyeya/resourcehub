@@ -11,7 +11,7 @@ class DashboardController {
         $eqModel = new EquipmentService();
         $loanModel = new LoanService();
 
-        $stats = $eqModel->getDashboardStats();
+        $stats = $eqModel->getDashboardStats(Auth::id());
 
         // Staff only sees their own recent loans; Coordinator/Admin sees all
         $userLimit = Auth::isCoordinator() ? null : Auth::id();
@@ -24,6 +24,8 @@ class DashboardController {
         $openMaintenance = (int)($stats['open_maintenance'] ?? 0);
         $overdueLoans = (int)($stats['overdue_loans'] ?? 0);
         $pendingRequests = (int)($stats['pending_requests'] ?? 0);
+        $userOverdueLoans = (int)($stats['user_overdue_loans'] ?? 0);
+        $userActiveLoans = (int)($stats['user_active_loans'] ?? 0);
 
         // Availability percentage
         $availabilityRate = ($totalAssets > 0) ? round(($availableAssets / $totalAssets) * 100, 1) : 100.0;
@@ -39,6 +41,8 @@ class DashboardController {
             'activeLoans'      => $activeLoans,
             'openMaintenance'  => $openMaintenance,
             'overdueLoans'     => $overdueLoans,
+            'userOverdueLoans' => $userOverdueLoans,
+            'userActiveLoans'  => $userActiveLoans,
             'pendingRequests'  => $pendingRequests,
             'availabilityRate' => $availabilityRate,
             'categories'       => $categories,

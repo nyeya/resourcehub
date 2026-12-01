@@ -6,7 +6,7 @@ $sidebarStats = null;
 if (Auth::check()) {
     try {
         $eqModel = new Equipment();
-        $sidebarStats = $eqModel->getDashboardStats();
+        $sidebarStats = $eqModel->getDashboardStats(Auth::id());
     } catch (Exception $t) {
         $sidebarStats = null;
     }
@@ -87,10 +87,14 @@ if (Auth::check()) {
                     <i class="bi bi-arrow-left-right"></i>
                     <span class="rh-link-text"><?= Auth::isCoordinator() ? 'Loans' : 'My Loans' ?></span>
                 </span>
-                <?php if (!empty($sidebarStats['overdue_loans']) && $sidebarStats['overdue_loans'] > 0): ?>
-                    <span class="rh-badge-count is-alert"><?= (int)$sidebarStats['overdue_loans'] ?></span>
-                <?php elseif (!empty($sidebarStats['active_loans'])): ?>
-                    <span class="rh-badge-count"><?= (int)$sidebarStats['active_loans'] ?></span>
+                <?php 
+                $overdueBadge = Auth::isCoordinator() ? ($sidebarStats['overdue_loans'] ?? 0) : ($sidebarStats['user_overdue_loans'] ?? 0);
+                $activeBadge = Auth::isCoordinator() ? ($sidebarStats['active_loans'] ?? 0) : ($sidebarStats['user_active_loans'] ?? 0);
+                ?>
+                <?php if (!empty($overdueBadge) && $overdueBadge > 0): ?>
+                    <span class="rh-badge-count is-alert"><?= (int)$overdueBadge ?></span>
+                <?php elseif (!empty($activeBadge) && $activeBadge > 0): ?>
+                    <span class="rh-badge-count"><?= (int)$activeBadge ?></span>
                 <?php else: ?>
                     <i class="bi bi-chevron-right rh-sidebar-chevron"></i>
                 <?php endif; ?>

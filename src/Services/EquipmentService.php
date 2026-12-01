@@ -209,15 +209,38 @@ class EquipmentService {
         return $stmt->execute([':id' => (int)$id]);
     }
 
-    public function getDashboardStats() {
-        return [
+    public function getDashboardStats($userId = null) {
+        $stats = [
             'total_assets'      => (int)$this->db->query("SELECT COUNT(*) FROM equipment")->fetchColumn(),
             'available_assets'  => (int)$this->db->query("SELECT COUNT(*) FROM equipment WHERE status = 'available'")->fetchColumn(),
             'open_maintenance'  => (int)$this->db->query("SELECT COUNT(*) FROM maintenance WHERE status = 'open'")->fetchColumn(),
             'active_loans'      => (int)$this->db->query("SELECT COUNT(*) FROM loans WHERE status = 'checked_out'")->fetchColumn(),
             'overdue_loans'     => (int)$this->db->query("SELECT COUNT(*) FROM loans WHERE status = 'checked_out' AND end_date < CURRENT_DATE")->fetchColumn(),
             'pending_requests'  => (int)$this->db->query("SELECT COUNT(*) FROM loans WHERE status = 'pending'")->fetchColumn(),
+            'user_active_loans' => 0,
+            'user_overdue_loans'=> 0,
+            'user_pending_loans'=> 0,
         ];
+
+        if ($userId !== null && (int)$userId > 0) {
+            $stmt = $this->db->prepare("
+                SELECT 
+                    COUNT(CASE WHEN status = 'checked_out' THEN 1 END) AS active_loans,
+                    COUNT(CASE WHEN status = 'checked_out' AND end_date < CURRENT_DATE THEN 1 END) AS overdue_loans,
+                    COUNT(CASE WHEN status = 'pending' THEN 1 END) AS pending_loans
+                FROM loans
+                WHERE user_id = :user_id
+            ");
+            $stmt->execute([':user_id' => (int)$userId]);
+            $userStats = $stmt->fetch();
+            if ($userStats) {
+                $stats['user_active_loans']  = (int)($userStats['active_loans'] ?? 0);
+                $stats['user_overdue_loans'] = (int)($userStats['overdue_loans'] ?? 0);
+                $stats['user_pending_loans'] = (int)($userStats['pending_loans'] ?? 0);
+            }
+        }
+
+        return $stats;
     }
 
     private function validateAndFormatData($data, $id = null, $defaults = []) {

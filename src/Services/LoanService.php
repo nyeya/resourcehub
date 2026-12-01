@@ -126,6 +126,24 @@ class LoanService {
         return (int)$stmt->fetchColumn() > 0;
     }
 
+    public function getUserStats($userId) {
+        $stmt = $this->db->prepare("
+            SELECT 
+                COUNT(CASE WHEN status = 'checked_out' THEN 1 END) AS active_loans,
+                COUNT(CASE WHEN status = 'checked_out' AND end_date < CURRENT_DATE THEN 1 END) AS overdue_loans,
+                COUNT(CASE WHEN status = 'pending' THEN 1 END) AS pending_loans
+            FROM loans
+            WHERE user_id = :user_id
+        ");
+        $stmt->execute([':user_id' => (int)$userId]);
+        $row = $stmt->fetch();
+        return [
+            'active_loans'  => (int)($row['active_loans'] ?? 0),
+            'overdue_loans' => (int)($row['overdue_loans'] ?? 0),
+            'pending_loans' => (int)($row['pending_loans'] ?? 0),
+        ];
+    }
+
     public function checkConflict($assetId, $startDate, $endDate, $excludeLoanId = null) {
         $sql = "
             SELECT l.*, u.name AS borrower_name

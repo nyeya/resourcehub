@@ -24,12 +24,15 @@ include RH_TEMPLATES . '/layout/header.php';
 </div>
 
 <!-- Overdue alert -->
-<?php if (!empty($overdueLoans) && $overdueLoans > 0): ?>
+<?php 
+$showAlertOverdue = Auth::isCoordinator() ? $overdueLoans : ($userOverdueLoans ?? 0);
+?>
+<?php if (!empty($showAlertOverdue) && $showAlertOverdue > 0): ?>
     <div class="alert alert-danger d-flex align-items-center justify-content-between mb-4 shadow-sm" style="border-radius: var(--radius-lg);">
         <div class="d-flex align-items-center gap-2">
             <i class="bi bi-exclamation-triangle-fill fs-5"></i>
             <div>
-                <strong>Overdue Notice:</strong> <?= (int)$overdueLoans ?> <?= ($overdueLoans === 1 ? 'item is' : 'items are') ?> past scheduled return date.
+                <strong>Overdue Notice:</strong> <?= (int)$showAlertOverdue ?> <?= ($showAlertOverdue === 1 ? 'item is' : 'items are') ?> past scheduled return date.
             </div>
         </div>
         <a href="<?= url('loans', ['status' => 'overdue']) ?>" class="btn btn-danger btn-sm px-3" style="border-radius: var(--radius-full);">
